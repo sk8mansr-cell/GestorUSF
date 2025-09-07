@@ -1,0 +1,1185 @@
+# Gestor USF — Código Completo (pacote corrigido)
+Fonte: arquivos do pacote enviado por você + correções aplicadas nesta sessão.
+
+
+
+===== FILE: README.md =====
+# Gestor USF — pacote corrigido (build/produção)
+
+**O que foi corrigido**  
+1. `server/static-serve.ts`: agora serve `dist/public` em produção e usa fallback SPA para `index.html`.
+2. `package.json`: `start` agora inicia o servidor compilado em produção (`NODE_ENV=production node dist/server/index.js`); `dev` segue com Vite + API.
+
+**Como rodar**  
+```bash
+npm i
+# desenvolvimento (Vite + API)
+npm run dev
+
+# produção
+npm run build
+npm start
+```
+
+
+
+===== FILE: client/index.html =====
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestor USF – Cabedelo</title>
+  </head>
+  <body>
+    <div id="root" class="contents"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+===== FILE: client/src/App.tsx =====
+import * as React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { DataProvider } from './contexts/DataContext';
+import LoginScreen from './components/auth/LoginScreen';
+import MainApp from './components/layout/MainApp';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <DataProvider>
+          <Routes>
+            <Route path="/*" element={<MainApp />} />
+          </Routes>
+        </DataProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
+
+
+===== FILE: client/src/ErrorBoundary.jsx =====
+import React from 'react';
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Error caught by boundary:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="max-w-md w-full bg-white rounded-lg shadow-md p-6">
+            <div className="text-center">
+              <div className="text-red-500 text-4xl mb-4">⚠️</div>
+              <h1 className="text-xl font-bold text-gray-900 mb-2">
+                Algo deu errado
+              </h1>
+              <p className="text-gray-600 mb-4">
+                Ocorreu um erro inesperado. Tente recarregar a página.
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+              >
+                Recarregar Página
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+export default ErrorBoundary;
+
+
+===== FILE: client/src/components/auth/LoginScreen.tsx =====
+import * as React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+
+export default function LoginScreen() {
+  const { login } = useAuth();
+  const [username, setUsername] = React.useState('admin');
+  const [password, setPassword] = React.useState('123');
+  const [error, setError] = React.useState<string | null>(null);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const ok = login(username, password);
+    if (!ok) setError('Usuário ou senha inválidos');
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-4">
+        <h1 className="text-xl font-semibold">Entrar</h1>
+        {error && <div className="text-sm text-red-600">{error}</div>}
+        <div className="space-y-2">
+          <label className="block text-sm">Usuário</label>
+          <input className="w-full border rounded px-3 py-2" value={username} onChange={e=>setUsername(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <label className="block text-sm">Senha</label>
+          <input type="password" className="w-full border rounded px-3 py-2" value={password} onChange={e=>setPassword(e.target.value)} />
+        </div>
+        <button className="w-full bg-blue-600 text-white rounded py-2">Entrar</button>
+        <p className="text-xs text-gray-500">Credenciais de demonstração: admin / 123</p>
+      </form>
+    </div>
+  );
+}
+
+
+
+===== FILE: client/src/components/layout/MainApp.tsx =====
+import * as React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import LoginScreen from '../auth/LoginScreen';
+
+export default function MainApp() {
+  const { user, logout } = useAuth();
+
+  if (!user) return <LoginScreen />;
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white border-b px-4 py-3 flex items-center justify-between">
+        <h1 className="font-semibold">Gestor USF — Demo</h1>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-gray-600">Olá, {user.name}</span>
+          <button onClick={logout} className="px-3 py-1.5 rounded bg-gray-800 text-white text-sm">Sair</button>
+        </div>
+      </header>
+      <main className="p-6">
+        <div className="rounded-lg border bg-white p-6">
+          <h2 className="font-medium mb-2">App carregado</h2>
+          <p className="text-gray-600 text-sm">
+            Este é um *stub* mínimo do aplicativo para o build completar. Substitua por suas telas reais.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+
+
+===== FILE: client/src/contexts/AuthContext.tsx =====
+import * as React from 'react';
+
+export interface User {
+  id: number;
+  username: string;
+  name: string;
+  role: 'admin' | 'user' | 'viewer';
+  password: string;
+  createdAt: string;
+}
+
+interface AuthContextType {
+  user: User | null;
+  users: User[];
+  isAuthenticated: boolean;
+  login: (username: string, password: string) => boolean;
+  logout: () => void;
+  createUser: (userData: Omit<User, 'id' | 'createdAt'>) => boolean;
+  updateUser: (id: number, userData: Partial<User>) => boolean;
+  deleteUser: (id: number) => boolean;
+  changePassword: (oldPassword: string, newPassword: string) => boolean;
+}
+
+const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
+
+const USERS_KEY = 'gestorUsers';
+
+const defaultAdmin: User = {
+  id: 1,
+  username: 'admin',
+  name: 'Administrador',
+  role: 'admin',
+  password: '123',
+  createdAt: new Date().toISOString()
+};
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = React.useState<User | null>(null);
+  const [users, setUsers] = React.useState<User[]>([defaultAdmin]);
+
+  // Load users from localStorage on mount
+  React.useEffect(() => {
+    const savedUsers = localStorage.getItem(USERS_KEY);
+    if (savedUsers) {
+      try {
+        const parsedUsers = JSON.parse(savedUsers);
+        setUsers(parsedUsers);
+      } catch (error) {
+        console.error('Erro ao carregar usuários:', error);
+        setUsers([defaultAdmin]);
+      }
+    }
+  }, []);
+
+  // Save users to localStorage whenever users change
+  React.useEffect(() => {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }, [users]);
+
+  const login = (username: string, password: string): boolean => {
+    const foundUser = users.find(u => u.username === username && u.password === password);
+    if (foundUser) {
+      setUser(foundUser);
+      return true;
+    }
+    return false;
+  };
+
+  const logout = () => {
+    setUser(null);
+  };
+
+  const createUser = (userData: Omit<User, 'id' | 'createdAt'>): boolean => {
+    // Check if username already exists
+    if (users.some(u => u.username === userData.username)) {
+      return false;
+    }
+
+    const newUser: User = {
+      ...userData,
+      id: Date.now(),
+      createdAt: new Date().toISOString()
+    };
+
+    setUsers(prev => [...prev, newUser]);
+    console.log('👤 Novo usuário criado:', newUser.username);
+    return true;
+  };
+
+  const updateUser = (id: number, userData: Partial<User>): boolean => {
+    setUsers(prev => prev.map(u => 
+      u.id === id ? { ...u, ...userData } : u
+    ));
+    
+    // Update current user if it's the same one being updated
+    if (user && user.id === id) {
+      setUser(prev => prev ? { ...prev, ...userData } : null);
+    }
+    
+    console.log('👤 Usuário atualizado:', id);
+    return true;
+  };
+
+  const deleteUser = (id: number): boolean => {
+    // Cannot delete admin user with id 1
+    if (id === 1) {
+      return false;
+    }
+
+    setUsers(prev => prev.filter(u => u.id !== id));
+    
+    // Logout if current user is being deleted
+    if (user && user.id === id) {
+      setUser(null);
+    }
+    
+    console.log('🗑️ Usuário removido:', id);
+    return true;
+  };
+
+  const changePassword = (oldPassword: string, newPassword: string): boolean => {
+    if (!user || user.password !== oldPassword) {
+      return false;
+    }
+
+    updateUser(user.id, { password: newPassword });
+    console.log('🔑 Senha alterada para usuário:', user.username);
+    return true;
+  };
+
+  const value = {
+    user,
+    users,
+    isAuthenticated: !!user,
+    login,
+    logout,
+    createUser,
+    updateUser,
+    deleteUser,
+    changePassword
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = React.useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+
+
+===== FILE: client/src/contexts/DataContext.tsx =====
+import * as React from 'react';
+
+interface DataContextType {
+  version: string;
+}
+
+const DataContext = React.createContext<DataContextType | undefined>(undefined);
+
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const value = React.useMemo(() => ({ version: '0.1.0' }), []);
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}
+
+export function useData() {
+  const ctx = React.useContext(DataContext);
+  if (!ctx) throw new Error('useData must be used inside DataProvider');
+  return ctx;
+}
+
+
+
+===== FILE: client/src/index.css =====
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-primary: #2D6A4F;
+    --c-secondary: #40916C;
+    --c-neutral-light: #F8F9FA;
+    --c-neutral-dark: #212529;
+    --c-accent: #FFD166;
+    --radius: 8px;
+    
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 240 10% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    background: var(--c-neutral-light);
+    color: var(--c-neutral-dark);
+  }
+}
+
+@layer components {
+  .brand {
+    @apply flex items-center gap-3 p-3;
+    background: var(--c-neutral-light);
+    color: var(--c-neutral-dark);
+    border-bottom: 1px solid #e9ecef;
+  }
+  
+  .sidebar {
+    background: #fff;
+    color: var(--c-neutral-dark);
+    border-right: 1px solid #e9ecef;
+  }
+  
+  .sidebar-btn {
+    @apply block w-full text-left p-2 rounded-lg font-semibold;
+    color: var(--c-neutral-dark);
+  }
+  
+  .sidebar-btn:hover {
+    background: #eef2ef;
+  }
+  
+  .sidebar-btn.active {
+    background: #e6f0eb;
+    color: var(--c-primary);
+  }
+  
+  .settings-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px rgba(2,8,23,.06);
+    border-left: 4px solid var(--c-primary);
+  }
+  
+  .btn-primary {
+    background: var(--c-primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+  }
+  
+  .btn-primary:hover {
+    filter: brightness(.9);
+  }
+  
+  .btn-secondary {
+    background: #fff;
+    color: var(--c-primary);
+    border: 2px solid var(--c-primary);
+    border-radius: var(--radius);
+  }
+  
+  .btn-secondary:hover {
+    background: #f1f3f2;
+  }
+  
+  .btn-success {
+    background: var(--c-secondary);
+    color: #fff;
+    border-radius: var(--radius);
+  }
+  
+  .btn-accent {
+    background: var(--c-accent);
+    color: #3b3b3b;
+    border-radius: var(--radius);
+  }
+}
+
+
+===== FILE: client/src/lib/utils.ts =====
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+
+===== FILE: client/src/main.tsx =====
+import * as React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import ErrorBoundary from './ErrorBoundary';
+
+import './index.css';
+
+console.log('🚀 Starting React application...');
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function updateDarkClass(e?: MediaQueryListEvent) {
+  const isDark = e ? e.matches : darkQuery.matches;
+  document.documentElement.classList.toggle('dark', isDark);
+}
+
+updateDarkClass();
+darkQuery.addEventListener('change', updateDarkClass);
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Root element not found');
+}
+
+const root = createRoot(rootElement);
+root.render(
+  <React.StrictMode>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </React.StrictMode>,
+);
+
+console.log('✅ React application rendered');
+
+
+===== FILE: components.json =====
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "tailwind.config.js",
+    "css": "client/src/index.css",
+    "baseColor": "zinc",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "iconLibrary": "lucide"
+}
+
+
+===== FILE: netlify.toml =====
+[build]
+  command = "npm run build"
+  publish = "dist/public"
+
+
+
+===== FILE: package.json =====
+{
+  "name": "mimo-magic-starter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.server.json",
+    "dev": "tsx watch scripts/dev.ts",
+    "preview": "vite preview",
+    "start": "NODE_ENV=production node dist/server/index.js"
+  },
+  "dependencies": {
+    "@radix-ui/react-checkbox": "1.1.3",
+    "@radix-ui/react-dialog": "1.1.5",
+    "@radix-ui/react-label": "2.1.1",
+    "@radix-ui/react-popover": "1.1.5",
+    "@radix-ui/react-progress": "1.1.1",
+    "@radix-ui/react-select": "2.1.5",
+    "@radix-ui/react-slider": "1.2.2",
+    "@radix-ui/react-slot": "1.1.1",
+    "@radix-ui/react-switch": "1.1.2",
+    "@radix-ui/react-toggle": "1.1.1",
+    "@radix-ui/react-tooltip": "1.1.7",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cmdk": "1.1.1",
+    "docx": "^9.5.1",
+    "dotenv": "16.4.7",
+    "esbuild": "0.25.1",
+    "express": "5.1.0",
+    "jspdf": "^3.0.1",
+    "jspdf-autotable": "^5.0.2",
+    "lucide-react": "0.474.0",
+    "react": "18.2.0",
+    "react-day-picker": "8.10.1",
+    "react-dom": "18.2.0",
+    "react-router-dom": "^7.8.2",
+    "recharts": "^3.1.2",
+    "tailwind-merge": "3.2.0",
+    "tailwindcss-animate": "1.0.7",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.0",
+    "@types/node": "22.13.5",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.18",
+    "ignore": "7.0.3",
+    "postcss": "8.4.35",
+    "tailwindcss": "3.4.17",
+    "tsx": "4.19.3",
+    "typescript": "5.8.2",
+    "vite": "6.3.1"
+  }
+}
+
+
+===== FILE: postcss.config.js =====
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+
+
+===== FILE: render.yaml =====
+services:
+  - type: web
+    name: gestor-usf
+    env: node
+    plan: free
+    buildCommand: "npm install && npm run build"
+    startCommand: "npm start"
+    autoDeploy: true
+
+
+
+===== FILE: scripts/dev.ts =====
+import { startServer } from '../server/index.js';
+import { createServer } from 'vite';
+
+let viteServer: any;
+
+async function startDev() {
+  try {
+    console.log('🚀 Starting development servers...');
+    
+    // Start the Express API server first
+    console.log('📡 Starting Express server...');
+    await startServer(3001);
+
+    // Then start Vite in dev mode
+    console.log('⚡ Starting Vite dev server...');
+    viteServer = await createServer({
+      configFile: './vite.config.js',
+    });
+
+    await viteServer.listen();
+    console.log(`✅ Vite dev server running on port ${viteServer.config.server.port || 3000}`);
+    console.log('🎉 Development servers are ready!');
+  } catch (error) {
+    console.error('❌ Error starting development servers:', error);
+    process.exit(1);
+  }
+}
+
+// Handle nodemon restarts - only needed if we're running under nodemon
+if (
+  process.env.npm_lifecycle_event &&
+  process.env.npm_lifecycle_event.includes('watch')
+) {
+  let isRestarting = false;
+
+  process.once('SIGUSR2', async () => {
+    if (isRestarting) return;
+    isRestarting = true;
+
+    console.log('🔄 Nodemon restart detected, closing Vite server...');
+    if (viteServer) {
+      try {
+        await viteServer.close();
+        console.log('✅ Vite server closed successfully');
+      } catch (err) {
+        console.error('❌ Error closing Vite server:', err);
+      }
+    }
+
+    // Allow nodemon to restart the process
+    process.kill(process.pid, 'SIGUSR2');
+  });
+}
+
+startDev();
+
+
+===== FILE: server/index.ts =====
+import express from 'express';
+import dotenv from 'dotenv';
+import { setupStaticServing } from './static-serve.js';
+
+dotenv.config();
+
+const app = express();
+
+// Body parsing middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Health check endpoint
+app.get('/api/health', (req: express.Request, res: express.Response) => {
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    env: process.env.NODE_ENV || 'development'
+  });
+  return;
+});
+
+// Export a function to start the server
+export async function startServer(port: number | string) {
+  try {
+    console.log('🚀 Starting server...');
+    console.log('📦 NODE_ENV:', process.env.NODE_ENV || 'development');
+    
+    if (process.env.NODE_ENV === 'production') {
+      console.log('🏭 Production mode: Setting up static file serving');
+      setupStaticServing(app);
+    } else {
+      console.log('🔧 Development mode: Static files served by Vite');
+    }
+    
+    const server = app.listen(port, () => {
+      console.log(`🌐 API Server running on port ${port}`);
+    });
+    
+    return server;
+  } catch (err) {
+    console.error('❌ Failed to start server:', err);
+    process.exit(1);
+  }
+}
+
+// Start the server directly if this is the main module
+if (import.meta.url === `file://${process.argv[1]}`) {
+  console.log('🎯 Direct server start detected');
+  const port = process.env.PORT || 3001;
+  startServer(port);
+}
+
+
+===== FILE: server/static-serve.ts =====
+import path from 'path';
+import express from 'express';
+
+/**
+ * Setup static file serving for production build.
+ * In production we serve Vite's output from: dist/public
+ * In development Vite handles the client, so this is not used.
+ */
+export function setupStaticServing(app: express.Application) {
+  const publicDir = path.join(process.cwd(), 'dist/public');
+  console.log('🗂️ Serving static from:', publicDir);
+  app.use(express.static(publicDir));
+
+  // SPA fallback: route everything that's not /api/* to index.html
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(publicDir, 'index.html'));
+  });
+}
+
+
+
+===== FILE: tailwind.config.js =====
+export default {
+  darkMode: ['class'],
+  content: ['./client/index.html', './client/src/**/*.{js,jsx,ts,tsx}'],
+  theme: {
+    extend: {
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
+      colors: {
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        card: {
+          DEFAULT: 'hsl(var(--card))',
+          foreground: 'hsl(var(--card-foreground))',
+        },
+        popover: {
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))',
+        },
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))',
+        },
+        accent: {
+          DEFAULT: 'hsl(var(--accent))',
+          foreground: 'hsl(var(--accent-foreground))',
+        },
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        chart: {
+          1: 'hsl(var(--chart-1))',
+          2: 'hsl(var(--chart-2))',
+          3: 'hsl(var(--chart-3))',
+          4: 'hsl(var(--chart-4))',
+          5: 'hsl(var(--chart-5))',
+        },
+      },
+    },
+  },
+  plugins: [require('tailwindcss-animate')],
+};
+
+
+===== FILE: tsconfig.json =====
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "preserve",
+    "strict": false,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "node",
+    "allowJs": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./client/src/*"]
+    }
+  }
+}
+
+
+===== FILE: tsconfig.server.json =====
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+    "outDir": "dist/server",
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": ["server/**/*"],
+  "exclude": ["node_modules"]
+}
+
+
+===== FILE: vite.config.js =====
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export const vitePort = 3000;
+
+export default defineConfig(({ mode }) => {
+  console.log('⚡ Vite config loading, mode:', mode);
+  
+  return {
+    plugins: [
+      react(),
+      // Custom plugin to handle source map requests
+      {
+        name: 'handle-source-map-requests',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            // Check if the request is for a source map file
+            if (req.url && req.url.endsWith('.map')) {
+              // Rewrite the URL to remove the query string that's causing the issue
+              const cleanUrl = req.url.split('?')[0];
+              req.url = cleanUrl;
+            }
+            next();
+          });
+        },
+      },
+      // Custom plugin to add CORS headers
+      {
+        name: 'add-cors-headers',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            // Add CORS headers to all responses
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.setHeader(
+              'Access-Control-Allow-Methods',
+              'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+            );
+            res.setHeader(
+              'Access-Control-Allow-Headers',
+              'Content-Type, Authorization, X-Requested-With',
+            );
+
+            // Handle OPTIONS requests
+            if (req.method === 'OPTIONS') {
+              res.statusCode = 204;
+              return res.end();
+            }
+
+            next();
+          });
+        },
+      },
+    ].filter(Boolean),
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './client/src'),
+      },
+    },
+    root: path.join(process.cwd(), 'client'),
+    publicDir: path.join(process.cwd(), 'client/public'),
+    build: {
+      outDir: path.join(process.cwd(), 'dist/public'),
+      emptyOutDir: true,
+      rollupOptions: {
+        input: path.join(process.cwd(), 'client/index.html')
+      }
+    },
+    clearScreen: false,
+    server: {
+      hmr: {
+        overlay: false,
+      },
+      host: true,
+      port: vitePort,
+      allowedHosts: true,
+      cors: true, // Enable CORS in the dev server
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3001',
+          changeOrigin: true,
+        },
+      },
+    },
+    // Enable source maps for development
+    css: {
+      devSourcemap: true,
+    },
+    // Ensure source maps are properly generated
+    esbuild: {
+      sourcemap: true,
+    },
+  };
+});
+
+
+===== FILE: client/src/lib/backup.ts =====
+export function exportBackup() {
+  const all = { };
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    try {
+      all[key] = localStorage.getItem(key);
+    } catch {}
+  }
+  const payload = {
+    app: 'Gestor USF',
+    version: '0.1.0',
+    createdAt: new Date().toISOString(),
+    storage: all
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const stamp = new Date().toISOString().replace(/[:.]/g,'-');
+  const name = `gestor-usf-backup-${stamp}.json`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+export async function importBackupFromFile(file: File) {
+  const text = await file.text();
+  const data = JSON.parse(text);
+  if (!data || !data.storage) throw new Error('Arquivo de backup inválido.');
+  Object.entries<string>(data.storage).forEach(([k, v]) => {
+    try { localStorage.setItem(k, v as string); } catch {}
+  });
+  return data;
+}
+
+
+===== FILE: client/src/components/backup/BackupModal.tsx =====
+import * as React from 'react';
+import { exportBackup, importBackupFromFile } from '../../lib/backup';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+export default function BackupModal({ open, onClose }: Props) {
+  const fileRef = React.useRef<HTMLInputElement | null>(null);
+  const [status, setStatus] = React.useState<string>('');
+
+  if (!open) return null;
+
+  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      setStatus('Importando...');
+      await importBackupFromFile(f);
+      setStatus('Backup restaurado com sucesso. Recarregue a página para aplicar tudo.');
+    } catch (err: any) {
+      setStatus('Falha ao importar: ' + (err?.message ?? 'Erro desconhecido'));
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-lg rounded-lg bg-white shadow-lg">
+        <div className="border-b px-5 py-3 flex items-center justify-between">
+          <h3 className="font-semibold">Backup do Sistema</h3>
+          <button className="text-gray-500 hover:text-gray-700" onClick={onClose}>✕</button>
+        </div>
+        <div className="p-5 space-y-4 text-sm text-gray-700">
+          <p>Exporte todos os dados salvos no seu navegador (localStorage) para um arquivo <code>.json</code>.</p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => exportBackup()}
+              className="px-4 py-2 rounded bg-blue-600 text-white"
+            >
+              Fazer backup agora
+            </button>
+            <label className="px-4 py-2 rounded bg-gray-800 text-white cursor-pointer">
+              Restaurar de arquivo
+              <input
+                ref={fileRef}
+                className="hidden"
+                type="file"
+                accept="application/json"
+                onChange={handleImport}
+              />
+            </label>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded border border-gray-300"
+            >
+              Depois
+            </button>
+          </div>
+          {status && <p className="text-xs text-gray-600">{status}</p>}
+          <hr className="my-2"/>
+          <ul className="list-disc pl-5 text-xs text-gray-600 space-y-1">
+            <li>Compatível com iPhone (Safari) e desktop.</li>
+            <li>O arquivo gerado é apenas seu — mantenha-o em local seguro.</li>
+            <li>Após restaurar, recarregue a página para aplicar todas as alterações.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+===== FILE: client/src/components/layout/MainApp.tsx =====
+import * as React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import LoginScreen from '../auth/LoginScreen';
+import BackupModal from '../backup/BackupModal';
+
+export default function MainApp() {
+  const { user, logout } = useAuth();
+  const [openBackup, setOpenBackup] = React.useState(false);
+
+  React.useEffect(() => {
+    // exibir logo após login (uma vez)
+    const flag = localStorage.getItem('showBackupAfterLogin');
+    if (user && flag === '1') {
+      setOpenBackup(true);
+      localStorage.removeItem('showBackupAfterLogin');
+    }
+  }, [user]);
+
+  if (!user) return <LoginScreen />;
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white border-b px-4 py-3 flex items-center justify-between">
+        <h1 className="font-semibold">Gestor USF — Demo</h1>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setOpenBackup(true)}
+            className="px-3 py-1.5 rounded bg-blue-600 text-white text-sm"
+          >
+            Backup
+          </button>
+          <span className="text-sm text-gray-600">Olá, {user.name}</span>
+          <button onClick={logout} className="px-3 py-1.5 rounded bg-gray-800 text-white text-sm">Sair</button>
+        </div>
+      </header>
+      <main className="p-6">
+        <div className="rounded-lg border bg-white p-6">
+          <h2 className="font-medium mb-2">App carregado</h2>
+          <p className="text-gray-600 text-sm">
+            Este é um *stub* mínimo do aplicativo para o build completar. Substitua por suas telas reais.
+          </p>
+        </div>
+      </main>
+      <BackupModal open={openBackup} onClose={() => setOpenBackup(false)} />
+    </div>
+  );
+}
+
+
+===== FILE: client/src/components/auth/LoginScreen.tsx =====
+import * as React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+
+export default function LoginScreen() {
+  const { login } = useAuth();
+  const [username, setUsername] = React.useState('admin');
+  const [password, setPassword] = React.useState('123');
+  const [error, setError] = React.useState<string | null>(null);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const ok = login(username, password);
+    if (ok) {
+      try { localStorage.setItem('showBackupAfterLogin', '1'); } catch {}
+    }
+    if (!ok) setError('Usuário ou senha inválidos');
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-4">
+        <h1 className="text-xl font-semibold">Entrar</h1>
+        {error && <div className="text-sm text-red-600">{error}</div>}
+        <div className="space-y-2">
+          <label className="block text-sm">Usuário</label>
+          <input className="w-full border rounded px-3 py-2" value={username} onChange={e=>setUsername(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <label className="block text-sm">Senha</label>
+          <input type="password" className="w-full border rounded px-3 py-2" value={password} onChange={e=>setPassword(e.target.value)} />
+        </div>
+        <button className="w-full bg-blue-600 text-white rounded py-2">Entrar</button>
+        <p className="text-xs text-gray-500">Credenciais de demonstração: admin / 123</p>
+      </form>
+    </div>
+  );
+}
